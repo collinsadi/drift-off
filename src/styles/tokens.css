@@ -1,0 +1,40 @@
+/* The Duet app's Night colours and type, as set in the pilot app's design. */
+:root {
+  --screen: #0c0c0d;
+  --night: #000000;
+  --sheet: #1c1c1e;
+  --tile: #1c1c1e;
+  --tile-raised: #2a2a2c;
+  --pill: #2c2c2e;
+  --tab: #262628;
+  --tab-active: #39393c;
+
+  --text: #ffffff;
+  --text-soft: rgb(255 255 255 / 0.85);
+  --text-2: #9a9a9c;
+  --text-3: rgb(255 255 255 / 0.5);
+
+  --border-subtle: rgb(255 255 255 / 0.06);
+  --border: rgb(255 255 255 / 0.08);
+  --border-strong: rgb(255 255 255 / 0.3);
+  --track: rgb(255 255 255 / 0.1);
+
+  --glass: rgb(255 255 255 / 0.08);
+  --glass-shadow: 0 8px 20px rgb(0 0 0 / 0.4), inset 0.5px 1px 1px rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+
+  --accent: #db8058;
+  --accent-hover: #cf7349;
+  --on-accent: #0c0c0d;
+  --amber: #ffc892;
+  --amber-text: #e9a46e;
+  --amber-glass: rgb(181 119 76 / 0.16);
+  --cue: #ff5a45;
+
+  --font: 'Onest Variable', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}

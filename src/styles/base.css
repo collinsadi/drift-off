@@ -1,0 +1,157 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--screen);
+}
+
+body {
+  margin: 0;
+  background: var(--screen);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 26px;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: rgb(219 128 88 / 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+  }
+}
+
+/* The app is one phone-sized column, centred on wider screens. */
+.app {
+  position: relative;
+  width: min(100%, 440px);
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: calc(20px + var(--safe-top)) 20px calc(112px + var(--safe-bottom));
+}
+
+.screen--plain {
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+
+.screen__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 28px;
+}
+
+/* Type, in the app's sizes. */
+.title {
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.numeral {
+  font-size: 68px;
+  line-height: 72px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+}
+
+.display {
+  font-size: 44px;
+  line-height: 48px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+}
+
+.lead {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 300;
+  letter-spacing: -0.015em;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+.heading {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.small {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.caption {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+
+.muted {
+  color: var(--text-2);
+}
+
+.grow {
+  flex: 1;
+}
+
+.nowrap {
+  white-space: nowrap;
+}

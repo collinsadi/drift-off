@@ -1,0 +1,453 @@
+/* Furniture shared by the screens. */
+.screen__head--start {
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+.screen__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 28px;
+}
+
+.screen__foot > .button,
+.screen__foot > .slide {
+  align-self: stretch;
+}
+
+.screen > .notice {
+  margin-top: 20px;
+}
+
+.section {
+  margin-top: 36px;
+}
+
+.section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section > .heading,
+.section__head {
+  margin-bottom: 12px;
+}
+
+.section > .caption {
+  margin-top: 12px;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.form > .text-button {
+  justify-self: center;
+}
+
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 24px 56px;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.empty .heading {
+  margin-top: 8px;
+  color: var(--text);
+}
+
+.empty p {
+  max-width: 30ch;
+}
+
+/* The first visit */
+.duet-mark {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  background: #fff;
+}
+
+.duet-mark svg {
+  position: absolute;
+}
+
+.onboarding__lead {
+  margin: 12px 0 28px;
+}
+
+.points {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.points li {
+  display: flex;
+  gap: 14px;
+  color: var(--text-soft);
+}
+
+.points svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+/* Choosing and making the voice */
+.voice-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.recorder {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.recorder__line {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+.recorder .player {
+  width: 100%;
+}
+
+.recorder .actions {
+  justify-content: center;
+  margin-top: 0;
+}
+
+.record-button {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.record-button.is-recording {
+  background: var(--cue);
+  color: #fff;
+  animation: recording-pulse 1.6s var(--ease-in-out-soft) infinite;
+}
+
+@keyframes recording-pulse {
+  50% {
+    box-shadow: 0 0 0 10px rgb(255 90 69 / 0.18);
+  }
+}
+
+/* Tonight */
+.tonight {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+}
+
+.tonight__night {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.tonight__plan {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+
+.tonight .night-line {
+  margin-top: 8px;
+}
+
+/* The night */
+.night {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  background: var(--night);
+}
+
+.night--live {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.night__column {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 440px);
+  padding: calc(20px + var(--safe-top)) 20px calc(28px + var(--safe-bottom));
+}
+
+.night__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: rgb(233 164 110 / 0.6);
+}
+
+.night__centre {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.night__clock {
+  color: var(--amber);
+}
+
+.night__status {
+  min-height: 52px;
+  max-width: 17em;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 300;
+  letter-spacing: -0.015em;
+  color: var(--amber-text);
+}
+
+.sound-wave {
+  width: 100%;
+  height: 96px;
+  margin-top: 12px;
+}
+
+.night__centre--outcome {
+  align-items: stretch;
+  gap: 16px;
+  text-align: left;
+}
+
+/* Morning */
+.pager {
+  display: flex;
+  gap: 8px;
+}
+
+.reveal {
+  margin-bottom: 24px;
+}
+
+.reveal .display {
+  margin-top: 6px;
+}
+
+.reports {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.report {
+  display: grid;
+  gap: 14px;
+}
+
+.reports > .card + .card {
+  margin-top: 0;
+}
+
+.report__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.report__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.report > .text-button {
+  justify-self: start;
+  min-height: 32px;
+  margin: -4px 0;
+  padding: 0;
+}
+
+/* Results */
+.results__hero {
+  display: grid;
+  gap: 16px;
+}
+
+.results__hero .lead {
+  max-width: 19em;
+  margin: -10px 0 10px;
+}
+
+.numeral__unit {
+  margin-left: 2px;
+  font-size: 34px;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+
+.compare {
+  display: grid;
+  gap: 8px;
+}
+
+.compare__text {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.compare__track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+.compare__fill {
+  height: 100%;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.45);
+}
+
+.compare__fill--accent {
+  background: var(--accent);
+}
+
+/* A plan of many nights is wider than the screen: the table scrolls sideways rather than squeezing. */
+.grid-scroll {
+  overflow-x: auto;
+}
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.grid th {
+  padding: 5px 0;
+  font-weight: 400;
+  color: var(--text-2);
+  text-align: left;
+}
+
+.grid thead th {
+  font-size: 13px;
+}
+
+.grid thead th + th,
+.grid td {
+  width: 44px;
+  padding: 5px 0;
+  text-align: center;
+}
+
+.grid__cell {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid__cell--none {
+  color: rgb(255 255 255 / 0.22);
+}
+
+.grid__cell--miss {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--text-2);
+}
+
+.grid__cell--hit {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.screen > .actions {
+  margin-top: 32px;
+}
+
+/* Settings */
+.screen > .group + .group {
+  margin-top: 16px;
+}
+
+/* About */
+.prose {
+  display: grid;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-soft);
+}
+
+.prose .heading {
+  margin-top: 12px;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--text);
+}
+
+.prose ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.prose a,
+.notice a {
+  color: var(--amber-text);
+  text-underline-offset: 3px;
+}
+
+.prose .caption {
+  margin-top: 12px;
+}

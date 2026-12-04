@@ -1,0 +1,806 @@
+/* Glass is for controls only: round buttons, the slide, the tab bar. Content sits on flat surfaces. */
+.glass {
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* Buttons */
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: rgb(255 255 255 / 0.9);
+}
+
+.icon-button--small {
+  width: 36px;
+  height: 36px;
+}
+
+.icon-button--flat {
+  background: var(--button-surface, var(--tile-raised));
+}
+
+.icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--button-surface, var(--tile-raised));
+  color: var(--text);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.button--primary {
+  --button-surface: var(--accent);
+  color: var(--on-accent);
+}
+
+.button--danger {
+  --button-surface: transparent;
+  box-shadow: inset 0 0 0 1px var(--cue);
+  color: var(--cue);
+}
+
+/* On a raised surface, a plain button is one step lighter still, so it stays a button. */
+.sheet .group,
+.sheet .card,
+.sheet .notice {
+  --button-surface: var(--tab-active);
+}
+
+.button--wide {
+  width: 100%;
+}
+
+.button--small {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  font-size: 15px;
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.text-button--accent {
+  color: var(--accent);
+}
+
+.text-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+a.text-button {
+  text-decoration: none;
+}
+
+/* The pill: one quiet line that opens something. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 24px;
+  background: var(--pill);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.pill > svg:last-child {
+  color: rgb(255 255 255 / 0.6);
+}
+
+/* Slide to act: the app's way of starting something on purpose. */
+.slide {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 30px;
+  color: var(--text);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+/* The rail is the track inside its rim. The fill is as long as the rail and slides in from the left with
+   the knob, so the two move as one and the fill never shows at rest. */
+.slide__rail {
+  position: absolute;
+  inset: 6px;
+  overflow: hidden;
+  border-radius: 24px;
+  pointer-events: none;
+}
+
+.slide__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--accent) 58%, transparent);
+  transition: transform 0.38s var(--ease-out-soft);
+}
+
+.slide--amber .slide__fill {
+  background: color-mix(in srgb, var(--amber) 35%, transparent);
+}
+
+.slide__knob {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: transform 0.38s var(--ease-out-soft);
+}
+
+.slide--amber .slide__knob {
+  background: var(--amber);
+}
+
+.slide--amber {
+  background: var(--amber-glass);
+  color: var(--amber-text);
+}
+
+/* Under a finger, everything follows at once. */
+.slide.is-dragging .slide__knob,
+.slide.is-dragging .slide__fill,
+.slide.is-dragging .slide__label,
+.slide.is-dragging .slide__chevrons {
+  transition: none;
+}
+
+.slide__label {
+  position: absolute;
+  inset: 0 64px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  /* Gone by a third of the way, just before the knob reaches the words. */
+  opacity: calc(1 - var(--slide-progress, 0) * 3);
+  transition: opacity 0.2s;
+}
+
+.slide__chevrons {
+  position: absolute;
+  top: 21px;
+  right: 18px;
+  display: flex;
+  /* Gone by four fifths of the way, as the knob arrives. */
+  opacity: calc(1 - var(--slide-progress, 0) * 1.25);
+  transition: opacity 0.2s;
+}
+
+.slide__chevrons svg {
+  margin-left: -4px;
+  animation: chevron-shimmer 2.4s var(--ease-in-out-soft) infinite;
+}
+
+.slide__chevrons svg:nth-child(1) {
+  opacity: 0.25;
+}
+
+.slide__chevrons svg:nth-child(2) {
+  opacity: 0.5;
+  animation-delay: 0.18s;
+}
+
+.slide__chevrons svg:nth-child(3) {
+  opacity: 0.9;
+  animation-delay: 0.36s;
+}
+
+@keyframes chevron-shimmer {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  45% {
+    opacity: 0.95;
+  }
+}
+
+/* The tab bar: a glass capsule, the open tab spelled out. */
+.tabbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + var(--safe-bottom));
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 30px;
+  transform: translateX(-50%);
+}
+
+.tabbar__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--tab);
+  color: rgb(255 255 255 / 0.6);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.tabbar__tab[aria-current='page'] {
+  padding: 0 16px 0 13px;
+  background: var(--tab-active);
+  color: var(--text);
+}
+
+.tabbar__tab[aria-current='page'] svg {
+  color: var(--accent);
+}
+
+/* Sheets */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgb(0 0 0 / 0.6);
+  animation: fade-in 0.2s ease-out;
+}
+
+.sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 440px);
+  max-height: 92dvh;
+  border-radius: 28px 28px 0 0;
+  background: var(--sheet);
+  transform: translateX(-50%);
+  animation: sheet-up 0.34s var(--ease-out-soft);
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 4px 24px;
+}
+
+.sheet__body {
+  padding: 12px 20px calc(24px + var(--safe-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translate(-50%, 100%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Flat option cards: one choice among a few. */
+.options {
+  display: grid;
+  gap: 8px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--tile-raised);
+  box-shadow: inset 0 0 0 1px transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.screen .option {
+  background: var(--tile);
+}
+
+.option[aria-checked='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.segmented__item:disabled {
+  cursor: default;
+}
+
+.option__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--glass);
+}
+
+.option__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.option__title {
+  display: block;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.option__note {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+
+/* Segmented choice */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--tab);
+}
+
+.segmented__item {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.segmented__item[aria-checked='true'] {
+  background: var(--tab-active);
+  color: var(--text);
+}
+
+.segmented__item:disabled:not([aria-checked='true']) {
+  opacity: 0.4;
+}
+
+/* Stepper and switch */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepper__value {
+  min-width: 44px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--tab-active);
+  transition: background 0.2s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s var(--ease-out-soft);
+}
+
+.switch[aria-checked='true'] {
+  background: var(--accent);
+}
+
+.switch[aria-checked='true']::after {
+  transform: translateX(20px);
+}
+
+/* Fields */
+.field {
+  display: block;
+}
+
+.field__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.field__hint {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.05);
+  color: var(--text);
+  outline: none;
+}
+
+textarea.input {
+  min-height: 104px;
+  resize: vertical;
+}
+
+.input::placeholder {
+  color: var(--text-3);
+}
+
+.input:focus {
+  border-color: var(--border-strong);
+}
+
+.input:disabled {
+  opacity: 0.5;
+}
+
+/* The arrow is Lucide's chevron-down, drawn in the secondary text colour. */
+select.input {
+  padding-right: 44px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%239a9a9c' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+.input-with-button {
+  position: relative;
+  display: block;
+}
+
+.input-with-button .input {
+  padding-right: 52px;
+}
+
+.input-with-button .icon-button {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  background: none;
+  transform: translateY(-50%);
+}
+
+/* A setting: a name on the left, a control on the right. */
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+}
+
+.setting__name {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.setting__note {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+
+/* Lists of rows */
+.group {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--tile);
+}
+
+.sheet .group {
+  background: var(--tile-raised);
+}
+
+.group + .group {
+  margin-top: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.row + .row {
+  box-shadow: inset 0 1px 0 var(--border-subtle);
+}
+
+/* The group clips its corners, so a row's focus ring is drawn inside it. */
+.row:focus-visible {
+  outline-offset: -3px;
+}
+
+.row__icon {
+  flex: none;
+  color: rgb(255 255 255 / 0.9);
+}
+
+.row__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.row__title {
+  display: block;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.row__value {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row__end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: rgb(255 255 255 / 0.5);
+}
+
+.row--danger .row__title,
+.row--danger .row__icon {
+  color: var(--cue);
+}
+
+/* Notes and cards */
+.card {
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--tile);
+}
+
+.sheet .card {
+  background: var(--tile-raised);
+}
+
+.card + .card {
+  margin-top: 12px;
+}
+
+.notice {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--tile);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-soft);
+}
+
+.sheet .notice {
+  background: var(--tile-raised);
+}
+
+.notice > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--amber-text);
+}
+
+.notice .actions {
+  margin-top: 10px;
+}
+
+.notice--problem > svg {
+  color: var(--cue);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: rgb(219 128 88 / 0.18);
+  color: var(--amber);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.tag--quiet {
+  background: var(--glass);
+  color: var(--text-2);
+}
+
+/* Step dots */
+.dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.22);
+}
+
+.dots span[data-on='true'] {
+  background: var(--text);
+}
+
+/* The night line */
+.night-line {
+  position: relative;
+  width: 100%;
+}
+
+.night-line svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.night-line__labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+
+.night-line__labels strong {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.night-line + .caption {
+  margin-top: 12px;
+}
+
+/* A recording's player */
+.player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.player__time {
+  flex: none;
+  min-width: 38px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  text-align: right;
+}
+
+.player input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  background: none;
+  accent-color: var(--accent);
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
