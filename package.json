@@ -1,6 +1,6 @@
 {
   "name": "drift-off",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "A sleep-onset dream incubation experiment you run on yourself. No sensor, no server: it lives in the browser.",

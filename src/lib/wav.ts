@@ -1,3 +1,5 @@
+import { levelForListening } from './mastering';
+
 // Plain WAV, 16-bit mono. Browsers record in their own formats (WebM in Chrome, MP4 in Safari), and Chrome's
 // carry no length, so a player cannot scrub them. Recordings are re-encoded as WAV for playing and for the
 // download; the original stays in storage untouched.
@@ -36,8 +38,11 @@ export function encodeWav(samples: Float32Array, sampleRate: number): ArrayBuffe
   return buffer;
 }
 
-/** Decodes whatever the browser recorded and returns it as 16 kHz mono WAV. Throws if it cannot be decoded. */
-export async function toWav(recording: Pick<Recording, 'buf'>): Promise<Recording> {
+/**
+ * Decodes whatever the browser recorded and returns it as 16 kHz mono WAV. Throws if it cannot be decoded.
+ * With `listenAt`, a loudness in LUFS, it is also levelled for listening back; the download leaves it as it was.
+ */
+export async function toWav(recording: Pick<Recording, 'buf'>, listenAt?: number): Promise<Recording> {
   const Offline =
     window.OfflineAudioContext ??
     (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
@@ -58,5 +63,6 @@ export async function toWav(recording: Pick<Recording, 'buf'>): Promise<Recordin
     const data = audio.getChannelData(channel);
     for (let i = 0; i < data.length; i++) mono[i] += data[i] / audio.numberOfChannels;
   }
-  return { buf: encodeWav(mono, audio.sampleRate), type: 'audio/wav', ms: Math.round(audio.duration * 1000) };
+  const samples = listenAt === undefined ? mono : levelForListening(mono, audio.sampleRate, listenAt);
+  return { buf: encodeWav(samples, audio.sampleRate), type: 'audio/wav', ms: Math.round(audio.duration * 1000) };
 }

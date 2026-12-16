@@ -102,9 +102,9 @@ describe('the summary and the table', () => {
   it('writes one row per report, quoting what needs it', () => {
     const rows = reportsCsv(state).replace('﻿', '').split('\r\n');
     expect(rows[0]).toBe(
-      'night,date,cued_theme,wake_up,woken_at,sleep_caught_by,wait_min,asleep,names_tree,names_fork,names_elephant,names_snow,names_lighthouse,transcript'
+      'night,date,cued_theme,wake_up,woken_at,sleep_caught_by,wait_min,wake_tries,asleep,names_tree,names_fork,names_elephant,names_snow,names_lighthouse,transcript'
     );
-    expect(rows[1]).toContain('1,2026-12-04,tree,1,2026-12-04T22:16:00.000Z,clock,12.0,asleep,yes,,,,,"a tree, ""huge"",');
-    expect(rows.at(-1)).toBe('1,2026-12-04,tree,morning,2026-12-05T07:00:00.000Z,,,,yes,,,,,a forest');
+    expect(rows[1]).toContain('1,2026-12-04,tree,1,2026-12-04T22:16:00.000Z,clock,12.0,,asleep,yes,,,,,"a tree, ""huge"",');
+    expect(rows.at(-1)).toBe('1,2026-12-04,tree,morning,2026-12-05T07:00:00.000Z,,,,,yes,,,,,a forest');
   });
 });

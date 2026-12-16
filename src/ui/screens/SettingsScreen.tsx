@@ -1,4 +1,5 @@
-import { ArrowLeft, AudioLines, ChevronRight, Database, Info, Shapes, Timer } from 'lucide-react';
+import { ArrowLeft, AudioLines, ChevronRight, Database, Info, Shapes, Timer, Volume2 } from 'lucide-react';
+import { stepLabel } from '../../domain/levels';
 import { themeById } from '../../domain/plan';
 import type { AppState } from '../../domain/types';
 import { IconButton } from '../components/buttons';
@@ -19,6 +20,9 @@ function themesSummary({ plan }: AppState): string {
   return `${spelled(plan.themes.length)} themes, in a sealed order`;
 }
 
+const soundSummary = ({ sound }: AppState): string =>
+  sound.level === 0 ? 'Full volume, default levels' : `Full volume, ${stepLabel(sound.level)}`;
+
 const timingSummary = ({ timing }: AppState): string =>
   `${count(timing.wakeUps, 'wake-up')}, ${timing.detection === 'hand' ? 'by your hand' : 'by the clock'}`;
 
@@ -35,6 +39,7 @@ export function SettingsScreen({ onBack, onOpen }: { onBack: () => void; onOpen:
       </header>
       <div className="group">
         <Row icon={AudioLines} title="Voice" value={voiceSummary(state)} end={chevron} onClick={() => onOpen('voice')} />
+        <Row icon={Volume2} title="Sound" value={soundSummary(state)} end={chevron} onClick={() => onOpen('sound')} />
         <Row icon={Shapes} title="Themes" value={themesSummary(state)} end={chevron} onClick={() => onOpen('themes')} />
         <Row icon={Timer} title="Timing" value={timingSummary(state)} end={chevron} onClick={() => onOpen('timing')} />
       </div>

@@ -12,16 +12,19 @@ export interface Theme {
   wordsEdited?: boolean;
 }
 
-export type PlanMode = 'sealed' | 'single';
+export type PlanMode = 'sealed' | 'single' | 'blind';
 
 export interface Plan {
-  /** sealed: a different theme each night, drawn in a hidden order. single: one theme every night. */
+  /**
+   * sealed: the plan's themes, a different one each night, in a hidden order. single: one theme every night.
+   * blind: a word drawn each night from a list the sleeper never sees, said only once sleep has begun.
+   */
   mode: PlanMode;
   themes: Theme[];
   /** The hidden order, drawn when the first night starts. */
   order: ThemeId[];
   singleThemeId: ThemeId;
-  /** How many nights a single-theme plan runs. A sealed plan runs one night per theme. */
+  /** How many nights a single-theme or blind plan runs. A sealed plan runs one night per theme. */
   nights: number;
 }
 
@@ -59,6 +62,14 @@ export interface VoiceSettings {
   elevenlabs: ElevenLabsVoice | null;
 }
 
+export interface SoundSettings {
+  /**
+   * Moves every sound together from the levels in `src/domain/levels.ts`, in steps of 3 dB, from -4 (12 dB
+   * softer) to 4 (12 dB louder). The levels assume the device's volume is all the way up.
+   */
+  level: number;
+}
+
 export type SleepState = 'awake' | 'halfway' | 'asleep';
 export type OnsetBy = 'clock' | 'hand' | 'limit';
 
@@ -73,6 +84,8 @@ export interface Round {
   recording?: string;
   recordingMs?: number;
   finished?: boolean;
+  /** How many times the wake-up line was said before an answer was heard: 1, or more when it had to rise. */
+  wakeTries?: number;
   transcript?: string;
   /** The sleeper's own answer to "were you asleep?", given in the morning. */
   state?: SleepState;
@@ -97,10 +110,18 @@ export interface Night {
   /** False when the night ran without a microphone. */
   recorded: boolean;
   timing: Timing;
+  /** The sound setting the night was played at. Missing for nights from before there was one. */
+  sound?: SoundSettings;
   rounds: Round[];
   morning: Morning;
   /** True once the morning's timing advice was answered. */
   adviceAnswered?: boolean;
+  /** A blind night's words: the one said (`themeId`) and the ones drawn with it and never said. */
+  draw?: Theme[];
+  /** On a blind night, the word the sleeper thought they caught, typed before the reveal. */
+  caught?: string;
+  /** When a blind night's word was shown. Its reports are fixed from then on. */
+  revealedAt?: number;
 }
 
 export interface AppState {
@@ -109,5 +130,6 @@ export interface AppState {
   plan: Plan;
   timing: Timing;
   voice: VoiceSettings;
+  sound: SoundSettings;
   nights: Night[];
 }

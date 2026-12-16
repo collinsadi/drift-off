@@ -5,6 +5,7 @@ import { onTick } from '../../lib/ticker';
 import type { Phase } from '../../session/engine';
 import { session, speed, type SessionView } from '../../session/session';
 import { Button } from '../components/buttons';
+import { LevelSetting } from '../components/LevelSetting';
 import { Player } from '../components/Player';
 import { Slide } from '../components/Slide';
 import { SoundWave } from '../components/SoundWave';
@@ -15,7 +16,7 @@ const STATUS: Record<Phase, string> = {
   settle: 'Lie back and close your eyes',
   cue: 'Listen',
   drift: 'Let yourself fall asleep',
-  'soft-cue': 'Saying the theme again',
+  'soft-cue': 'Whispering the theme',
   sleep: 'Leaving you to sleep',
   wake: 'Waking you',
   report: 'Recording. Say what was in your mind.',
@@ -101,12 +102,11 @@ export function NightScreen() {
 
 function outcomeText(view: SessionView): { title: string; text: string } {
   if (view.rehearsal) {
+    const level =
+      'Too loud or too soft? Keep the volume all the way up and change the level here, or let Find my level in Settings set it, then rehearse again.';
     return {
       title: 'That is a night, in two minutes',
-      text:
-        view.takes.length > 0
-          ? 'This is what the microphone heard. If the voice was too loud or too quiet, change the volume and rehearse again.'
-          : 'If the voice was too loud or too quiet, change the volume and rehearse again.'
+      text: view.takes.length > 0 ? `This is what the microphone heard. ${level}` : level
     };
   }
   if (!view.counted)
@@ -132,6 +132,11 @@ function Outcome({ view }: { view: SessionView }) {
           {view.takes.map((take, index) => (
             <Player key={index} source={take} label={`report ${index + 1}`} />
           ))}
+          {view.rehearsal && (
+            <div className="card">
+              <LevelSetting />
+            </div>
+          )}
         </div>
         <Button wide onClick={() => void session.dismiss()}>
           Close

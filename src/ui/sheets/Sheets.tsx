@@ -1,5 +1,6 @@
 import { AboutSheet } from './AboutSheet';
 import { DataSheet } from './DataSheet';
+import { SoundSheet } from './SoundSheet';
 import { ThemesSheet } from './ThemesSheet';
 import { TimingSheet } from './TimingSheet';
 import { UnlockSheet } from './UnlockSheet';
@@ -7,6 +8,7 @@ import { VoiceSheet } from './VoiceSheet';
 
 const SHEETS = {
   voice: VoiceSheet,
+  sound: SoundSheet,
   themes: ThemesSheet,
   timing: TimingSheet,
   data: DataSheet,

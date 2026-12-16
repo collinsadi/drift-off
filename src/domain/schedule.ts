@@ -22,6 +22,10 @@ export interface SessionPlan {
   /** By hand: how long the hand must stay off. */
   releaseMs: number;
   softCue: boolean;
+  /** A blind night: the word is said only once sleep should have begun, never to someone awake. */
+  blind: boolean;
+  /** How long a wake-up waits for an answer before it is said again, louder. Real time, at any test speed. */
+  answerWaitMs: number;
 }
 
 /** Minutes to fall asleep at the start of the night, by how the sleeper describes themselves. */
@@ -42,7 +46,8 @@ export function backToSleepMinutes(timing: Timing): number {
  * Turns the settings into a session. A rehearsal runs the same sequence in about two minutes.
  * `speed` divides every wait, for testing a whole night in seconds.
  */
-export function sessionPlan(timing: Timing, options: { rehearsal?: boolean; speed?: number } = {}): SessionPlan {
+export function sessionPlan(timing: Timing, options: { rehearsal?: boolean; speed?: number; blind?: boolean } = {}): SessionPlan {
+  const blind = Boolean(options.blind);
   if (options.rehearsal) {
     return {
       rehearsal: true,
@@ -58,7 +63,9 @@ export function sessionPlan(timing: Timing, options: { rehearsal?: boolean; spee
       limitMs: 12_000,
       earliestOnsetMs: [3000, 3000],
       releaseMs: 2000,
-      softCue: timing.softCue
+      softCue: timing.softCue,
+      blind,
+      answerWaitMs: 6000
     };
   }
   const k = 1 / Math.max(1, options.speed ?? 1);
@@ -77,7 +84,9 @@ export function sessionPlan(timing: Timing, options: { rehearsal?: boolean; spee
     limitMs: 10 * MINUTE * k,
     earliestOnsetMs: [2 * MINUTE * k, MINUTE * k],
     releaseMs: Math.max(300, 3000 * k),
-    softCue: timing.softCue
+    softCue: timing.softCue,
+    blind,
+    answerWaitMs: 8000
   };
 }
 
@@ -88,6 +97,8 @@ export interface Estimate {
 
 // Roughly how long each spoken part takes. Only used to draw the night line and to say how long a session runs.
 const CUE_MS = 4000;
+/** The wake-up notes, before the voice comes in. */
+const CHIME_MS = 5000;
 const WAKE_MS = 8000;
 const CHECK_MS = 3000;
 const BACK_MS = 8000;
@@ -102,7 +113,7 @@ export function estimate(plan: SessionPlan): Estimate {
     if (plan.softCue) t += CUE_MS;
     t += plan.sleepMs;
     wakeUps.push({ round, onsetMs, wakeMs: t });
-    t += WAKE_MS + plan.reportMs + CHECK_MS + plan.answerMs + BACK_MS;
+    t += CHIME_MS + WAKE_MS + plan.reportMs + CHECK_MS + plan.answerMs + BACK_MS;
   }
   return { wakeUps, totalMs: t };
 }

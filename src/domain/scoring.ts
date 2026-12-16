@@ -1,4 +1,4 @@
-import { themeById } from './plan';
+import { nightTheme, nightThemes } from './plan';
 import type { Night, Plan, Round, Theme, ThemeId } from './types';
 
 /** "tree, Trees , leaf" → ["tree", "trees", "leaf"] */
@@ -43,33 +43,43 @@ export interface NightScore {
   uncuedDrowsy: number;
   /** Whether the theme is in the morning's dream log. */
   morning: 'named' | 'absent' | 'unlogged';
+  /** Chances the other themes had to be named in drowsy reports: those reports times the other themes. */
+  uncuedChances: number;
+  /** A blind night only: whether the word typed before the reveal was the one said. */
+  caught?: 'it' | 'another' | 'nothing';
   met: boolean;
 }
 
 /**
  * The bar for one night: at least two reports given half asleep or asleep, the cued theme named in at
- * least half of them, and the other themes named no more than once all night.
+ * least half of them, and the other themes named no more than once all night. A blind night is held to the
+ * same bar, with the four words drawn with its word as the others.
  */
 export function scoreNight(night: Night, plan: Plan): NightScore {
   const reports = night.rounds.filter(hasReport);
   const sleepy = reports.filter(drowsy);
-  const names = (round: Round, id: ThemeId) => mentions(round.transcript ?? '', themeById(plan, id).words);
-  const others = plan.themes.filter((theme) => theme.id !== night.themeId);
-  const strays = (rounds: Round[]) => rounds.reduce((sum, round) => sum + others.filter((theme) => names(round, theme.id)).length, 0);
-  const cuedDrowsy = sleepy.filter((round) => names(round, night.themeId)).length;
+  const cue = nightTheme(night, plan);
+  const others = nightThemes(night, plan).filter((theme) => theme.id !== night.themeId);
+  const strays = (rounds: Round[]) =>
+    rounds.reduce((sum, round) => sum + others.filter((theme) => mentions(round.transcript ?? '', theme.words)).length, 0);
+  const names = (round: Round) => mentions(round.transcript ?? '', cue.words);
+  const cuedDrowsy = sleepy.filter(names).length;
   const uncued = strays(reports);
   const text = night.morning.text?.trim() ?? '';
-  const morning: NightScore['morning'] = !text ? 'unlogged' : mentions(text, themeById(plan, night.themeId).words) ? 'named' : 'absent';
+  const morning: NightScore['morning'] = !text ? 'unlogged' : mentions(text, cue.words) ? 'named' : 'absent';
+  const caught = night.draw ? (!night.caught?.trim() ? 'nothing' : mentions(night.caught, cue.words) ? 'it' : 'another') : undefined;
   return {
     number: night.number,
     themeId: night.themeId,
     reports: reports.length,
     drowsy: sleepy.length,
-    cued: reports.filter((round) => names(round, night.themeId)).length,
+    cued: reports.filter(names).length,
     cuedDrowsy,
     uncued,
     uncuedDrowsy: strays(sleepy),
     morning,
+    uncuedChances: sleepy.length * others.length,
+    caught,
     met: sleepy.length >= 2 && cuedDrowsy * 2 >= sleepy.length && uncued <= 1
   };
 }
@@ -85,7 +95,7 @@ export interface Results {
   /** Chances an uncued theme had to be named in a drowsy report: those reports times the other themes. */
   uncuedChances: number;
   met: number;
-  /** For each night, how many reports named each theme, in the plan's theme order. */
+  /** For each night, how many reports named each of its themes, in the order `nightThemes` gives them. */
   matrix: number[][];
 }
 
@@ -101,10 +111,12 @@ export function scoreAll(nights: Night[], plan: Plan): Results {
     cuedDrowsy: sum((score) => score.cuedDrowsy),
     uncued: sum((score) => score.uncued),
     uncuedDrowsy: sum((score) => score.uncuedDrowsy),
-    uncuedChances: drowsy * Math.max(0, plan.themes.length - 1),
+    uncuedChances: sum((score) => score.uncuedChances),
     met: scores.filter((score) => score.met).length,
     matrix: nights.map((night) =>
-      plan.themes.map((theme) => night.rounds.filter((round) => hasReport(round) && mentions(round.transcript ?? '', theme.words)).length)
+      nightThemes(night, plan).map(
+        (theme) => night.rounds.filter((round) => hasReport(round) && mentions(round.transcript ?? '', theme.words)).length
+      )
     )
   };
 }

@@ -41,6 +41,13 @@ export function AboutSheet({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
 
+        <h3 className="heading">How it sounds</h3>
+        <p>
+          Every line is cleaned and brought to one loudness before the night, and each moment has its own level: the theme is whispered,
+          said again at half that as sleep begins, and each wake-up opens with soft notes that rise from near silence before the voice. A
+          wake-up you don’t answer is said again, a little louder, twice at most. The levels assume the device is at full volume.
+        </p>
+
         <h3 className="heading">What it keeps, and where</h3>
         <p>
           There is no account and no server. Your nights and recordings stay in this browser. If you use ElevenLabs, your key and the lines

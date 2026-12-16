@@ -369,6 +369,14 @@ a.text-button {
   box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
+/* A fixed choice: the chosen one stays as it is, the others fade. */
+.option:disabled {
+  cursor: default;
+}
+.option:disabled:not([aria-checked='true']) {
+  opacity: 0.45;
+}
+
 .segmented__item:disabled {
   cursor: default;
 }
@@ -446,6 +454,12 @@ a.text-button {
   font-size: 17px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+/* A value said in words, such as "6 dB softer": wide enough that the buttons do not move as it changes. */
+.stepper__value--words {
+  min-width: 96px;
+  font-size: 15px;
+  white-space: nowrap;
 }
 
 .switch {
@@ -803,4 +817,16 @@ select.input {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Find my level: the instruction, the one big answer, and a quiet way out. */
+.finder {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.finder__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }

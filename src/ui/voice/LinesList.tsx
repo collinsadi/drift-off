@@ -7,6 +7,7 @@ import { sayLine } from '../../session/voice';
 import { IconButton } from '../components/buttons';
 import { Row } from '../components/display';
 import { Icon } from '../components/Icon';
+import { voicedThemes } from '../../domain/plan';
 import { useAppState, useClipStates } from '../hooks';
 
 interface LinesListProps {
@@ -25,8 +26,10 @@ const NOTE: Record<LinesListProps['source'], Record<ClipState, string | undefine
 /** Every line of a voice, folded away behind one row. Opened, each line can be played and made again. */
 export function LinesList({ source, redo, busy = null }: LinesListProps) {
   const { plan } = useAppState();
-  const lines = source === 'own' ? recordableLines(plan.themes) : allLines(plan.themes);
-  const states = useClipStates(source, lines, plan.themes);
+  // A blind plan's words are made on the night itself, so only the shared lines are made here.
+  const themes = voicedThemes(plan);
+  const lines = source === 'own' ? recordableLines(themes) : allLines(themes);
+  const states = useClipStates(source, lines, themes);
   const [open, setOpen] = useState(false);
   const [playing, setPlaying] = useState<LineId | null>(null);
   const ready = lines.filter((line) => states[line] === 'ready').length;
@@ -52,7 +55,7 @@ export function LinesList({ source, redo, busy = null }: LinesListProps) {
         lines.map((line) => (
           <Row
             key={line}
-            title={lineText(line, plan.themes)}
+            title={lineText(line, themes)}
             value={NOTE[source][states[line] ?? 'ready']}
             end={
               <>

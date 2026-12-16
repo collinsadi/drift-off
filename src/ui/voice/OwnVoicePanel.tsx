@@ -1,6 +1,7 @@
 import { Mic, MicOff, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { lineText, recordableLines, type LineId } from '../../domain/lines';
+import { voicedThemes } from '../../domain/plan';
 import type { Theme } from '../../domain/types';
 import { microphone, type MicProblem } from '../../lib/recorder';
 import { keepRecordedLine } from '../../lib/voice-lines';
@@ -21,8 +22,8 @@ const MIC_PROBLEM: Record<MicProblem, string> = {
 /** Recording the lines in the person's own voice: all of them the first time, one at a time afterwards. */
 export function OwnVoicePanel() {
   const { plan } = useAppState();
-  const lines = recordableLines(plan.themes);
-  const states = useClipStates('own', lines, plan.themes);
+  const lines = recordableLines(voicedThemes(plan));
+  const states = useClipStates('own', lines, voicedThemes(plan));
   const [queue, setQueue] = useState<LineId[] | null>(null);
   const [problem, setProblem] = useState<MicProblem | null>(null);
   const checked = Object.keys(states).length > 0;
@@ -41,7 +42,7 @@ export function OwnVoicePanel() {
     setQueue(null);
   }
 
-  if (queue) return <LineRecorder lines={queue} themes={plan.themes} onDone={finish} />;
+  if (queue) return <LineRecorder lines={queue} themes={voicedThemes(plan)} onDone={finish} />;
   if (!checked) return null;
 
   return (

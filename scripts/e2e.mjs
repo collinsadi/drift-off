@@ -1,5 +1,6 @@
 // An end-to-end run of the built app in Chrome: the first visit, a bring-your-own-key voice, a rehearsal,
-// two nights at test speed, the morning write-up, the results and the download.
+// two nights at test speed, the morning write-up, the results and the download, then a new experiment with
+// a blind night, whose word is drawn out of sight and shown only after the write-up.
 //
 // ElevenLabs is stood in for by canned answers, so no key is needed and nothing leaves the machine. The
 // microphone is Chrome's built-in fake one.
@@ -245,6 +246,11 @@ try {
     const [night] = (await savedState()).nights;
     assert.equal(night.rounds.length, 4);
     assert.ok(night.rounds.every((round) => round.onsetBy === 'clock' && round.recording && round.finished));
+    // Chrome's fake microphone beeps, which a wake-up takes as an answer, so none of them had to rise.
+    assert.deepEqual(
+      night.rounds.map((round) => round.wakeTries),
+      [1, 1, 1, 1]
+    );
     assert.equal(night.counted, true);
   });
 
@@ -317,7 +323,77 @@ try {
     assert.equal(night.counted, true);
   });
 
+  await step('A new experiment drops the nights and keeps the voice and the key', async () => {
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: /^Your data/ }).click();
+    await page.getByRole('button', { name: /^Start a new experiment/ }).click();
+    await page.getByRole('button', { name: 'Start a new experiment', exact: true }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    const state = await savedState();
+    assert.equal(state.nights.length, 0);
+    assert.equal(state.voice.source, 'elevenlabs');
+    assert.ok(await page.evaluate(() => localStorage.getItem('drift-off:elevenlabs-key')), 'the key is still kept');
+  });
+
+  await step('A blind night says a word drawn out of sight, and shows it only after the write-up', async () => {
+    await page.getByRole('button', { name: /^Timing/ }).click();
+    await page.getByRole('radio', { name: /By the clock/ }).click();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: /^Themes/ }).click();
+    await page.getByRole('radio', { name: /^Blind/ }).click();
+    // By the clock, the word could come while still awake: the sheet says so.
+    await page.getByText(/By the clock, the word can come while you are still awake/).waitFor();
+    await picture('themes-blind');
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.goto(`${origin}/?speed=${SPEED}`);
+    await page.getByText('Tonight’s word is hidden until morning').waitFor();
+    // The word is made as the night starts, so the key must be open; after the reload it is locked.
+    await page.getByText(/Unlock your ElevenLabs key before you start/).waitFor();
+    await page.getByRole('button', { name: 'Unlock' }).click();
+    await page.getByLabel('Passphrase').fill(PASSPHRASE);
+    await page.getByRole('dialog').getByRole('button', { name: 'Unlock' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await picture('tonight-blind');
+
+    const before = spoken.length;
+    await slide('Good night').click();
+    await page.getByRole('heading', { name: 'Sleep well' }).waitFor({ timeout: 120_000 });
+    // One line was made for the night: the drawn word, whispered, and none of the plan's own themes.
+    const made = spoken.slice(before);
+    assert.equal(made.length, 1);
+    const [, cue] = made[0].text.match(/^\[whispers\] Remember to think of (.+)\.$/) ?? [];
+    assert.ok(cue, 'the word is whispered');
+    assert.ok(!['a tree', 'a fork', 'an elephant', 'snow', 'a lighthouse'].includes(cue));
+    const word = cue.replace(/^(a|an) /, '');
+    await page.getByRole('button', { name: 'Close' }).click();
+
+    await page.getByRole('button', { name: 'Morning', exact: true }).click();
+    await page.getByText('The word is still hidden').waitFor();
+    assert.ok(!(await page.locator('main').textContent()).toLowerCase().includes(word), 'the word is not on the screen');
+    const reveal = page.getByRole('button', { name: 'Reveal the word' });
+    assert.ok(await reveal.isDisabled(), 'nothing is revealed before the reports are typed');
+    await page.getByLabel('A word you caught in the night').fill('a spoon');
+    await page.getByLabel('What you said at wake-up 1').fill(`There was a ${word} on the table.`);
+    for (const index of [2, 3, 4]) await page.getByLabel(`What you said at wake-up ${index}`).fill('A long corridor.');
+    for (const group of await page.getByRole('radiogroup', { name: 'Were you asleep?' }).all())
+      await group.getByRole('radio', { name: 'Asleep', exact: true }).click();
+    await picture('morning-blind');
+    await reveal.click();
+    await page.getByText(`The word was ${cue}`).waitFor();
+    await page.getByText(/Drawn with it and never said: /).waitFor();
+    await page.getByText(/You thought you caught “a spoon”, which was not it/).waitFor();
+    assert.notEqual(await page.getByLabel('What you said at wake-up 1').getAttribute('readonly'), null, 'the reports are fixed');
+    await picture('morning-revealed');
+
+    await page.getByRole('button', { name: 'Results', exact: true }).click();
+    await page.getByText('of your half-asleep reports named the hidden word.').waitFor();
+    assert.equal((await page.locator('.numeral').textContent()).trim(), '25%');
+    await page.getByText('0 of 16 chances').waitFor();
+    await picture('results-blind');
+  });
+
   await step('Erasing leaves nothing behind', async () => {
+    await page.getByRole('button', { name: 'Tonight', exact: true }).click();
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('button', { name: /^Your data/ }).click();
     await page.getByRole('button', { name: 'Erase everything' }).click();

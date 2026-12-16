@@ -10,6 +10,7 @@ import { Button, TextButton } from '../components/buttons';
 import { Notice } from '../components/display';
 import { Field, Labelled, Segmented } from '../components/inputs';
 import { errorMessage } from '../format';
+import { voicedThemes } from '../../domain/plan';
 import { useAppState, useClipStates } from '../hooks';
 import { LinesList } from './LinesList';
 
@@ -19,8 +20,10 @@ const DELIVERY_OPTIONS = (Object.keys(DELIVERIES) as DeliveryId[]).map((value) =
 /** With a key in hand: pick a voice, pick how it speaks, and have ElevenLabs make every line. */
 export function VoiceMaker() {
   const { plan, voice } = useAppState();
-  const lines = allLines(plan.themes);
-  const states = useClipStates('elevenlabs', lines, plan.themes);
+  // A blind plan's words are made on the night itself, so only the shared lines are made here.
+  const themes = voicedThemes(plan);
+  const lines = allLines(themes);
+  const states = useClipStates('elevenlabs', lines, themes);
   const [voices, setVoices] = useState<Voice[] | null>(null);
   const [usage, setUsage] = useState<Credits | null>(null);
   const [voiceId, setVoiceId] = useState(voice.elevenlabs?.voiceId ?? '');
@@ -32,7 +35,7 @@ export function VoiceMaker() {
 
   const chosen = voices?.find((candidate) => candidate.id === voiceId);
   const made = lines.some((line) => states[line] === 'ready');
-  const cost = lines.reduce((sum, line) => sum + directedText(line, plan.themes, delivery).length, 0);
+  const cost = lines.reduce((sum, line) => sum + directedText(line, themes, delivery).length, 0);
 
   // The voices are looked up when the panel opens, and again each time "Check again" is pressed.
   useEffect(() => {
@@ -68,7 +71,7 @@ export function VoiceMaker() {
       for (const [index, line] of wanted.entries()) {
         if (wanted.length > 1) setMaking({ done: index, total: wanted.length });
         else setRemaking(line);
-        await generateLine(key, config, line, plan.themes);
+        await generateLine(key, config, line, themes);
       }
     } catch (error) {
       setProblem(errorMessage(error));

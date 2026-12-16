@@ -30,6 +30,7 @@ export function defaultState(): AppState {
     plan: { mode: 'sealed', themes: DEFAULT_THEMES.map((theme) => ({ ...theme })), order: [], singleThemeId: 't1', nights: 5 },
     timing: { ...DEFAULT_TIMING },
     voice: { source: 'device', elevenlabs: null },
+    sound: { level: 0 },
     nights: []
   };
 }

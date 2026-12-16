@@ -1,7 +1,7 @@
 import { ChartNoAxesColumn, Check, Copy, Download } from 'lucide-react';
 import { useState } from 'react';
-import { countedNights, plannedNights, themeById, themeName } from '../../domain/plan';
-import { nightsNeeded, scoreAll } from '../../domain/scoring';
+import { countedNights, nightTheme, plannedNights, scoredNights, themeName } from '../../domain/plan';
+import { nightsNeeded, scoreAll, type NightScore } from '../../domain/scoring';
 import { summaryText } from '../../domain/summary';
 import { downloadEverything } from '../../lib/export';
 import { Button } from '../components/buttons';
@@ -13,7 +13,10 @@ import { useAppState } from '../hooks';
 export function ResultsScreen() {
   const state = useAppState();
   const { plan } = state;
-  const nights = countedNights(state.nights);
+  const blind = plan.mode === 'blind';
+  // A blind night joins the results once its word is revealed, and not before: they would show it.
+  const nights = scoredNights(state.nights);
+  const hidden = countedNights(state.nights).length - nights.length;
   const results = scoreAll(nights, plan);
   const planned = plannedNights(plan);
   const columns = Array.from({ length: Math.max(planned, nights.length) }, (_, index) => index + 1);
@@ -27,9 +30,11 @@ export function ResultsScreen() {
           <h1 className="title">Results</h1>
         </header>
         <Empty icon={ChartNoAxesColumn} title="No results yet">
-          {nights.length === 0
-            ? 'They appear once your first night is typed up.'
-            : 'Type up a night in Morning and say whether you were asleep at each wake-up. Only reports given half asleep or asleep are counted.'}
+          {hidden > 0 && nights.length === 0
+            ? 'Type up your night in Morning, then reveal its word. The results count it from then on.'
+            : nights.length === 0
+              ? 'They appear once your first night is typed up.'
+              : 'Type up a night in Morning and say whether you were asleep at each wake-up. Only reports given half asleep or asleep are counted.'}
         </Empty>
       </main>
     );
@@ -57,9 +62,22 @@ export function ResultsScreen() {
           {percent(results.cuedDrowsy, results.drowsy)}
           <span className="numeral__unit">%</span>
         </p>
-        <p className="lead">of your half-asleep reports named the theme of the night.</p>
-        <Compare label="The theme of the night" part={results.cuedDrowsy} whole={results.drowsy} unit="reports" accent />
-        <Compare label="Any other theme" part={results.uncuedDrowsy} whole={results.uncuedChances} unit="chances" />
+        <p className="lead">
+          {blind ? 'of your half-asleep reports named the hidden word.' : 'of your half-asleep reports named the theme of the night.'}
+        </p>
+        <Compare
+          label={blind ? 'The hidden word' : 'The theme of the night'}
+          part={results.cuedDrowsy}
+          whole={results.drowsy}
+          unit="reports"
+          accent
+        />
+        <Compare
+          label={blind ? 'The four never said' : 'Any other theme'}
+          part={results.uncuedDrowsy}
+          whole={results.uncuedChances}
+          unit="chances"
+        />
       </section>
 
       <section className="section">
@@ -70,59 +88,67 @@ export function ResultsScreen() {
           </span>
         </div>
         <div className="group">
-          {results.nights.map((score) => (
+          {results.nights.map((score, index) => (
             <Row
               key={score.number}
-              title={`Night ${score.number}, ${themeName(themeById(plan, score.themeId))}`}
-              value={score.drowsy ? `Named in ${score.cuedDrowsy} of ${count(score.drowsy, 'half-asleep report')}` : 'Not typed up yet'}
+              title={`Night ${score.number}, ${themeName(nightTheme(nights[index], plan))}`}
+              value={nightLine(score)}
               end={score.drowsy > 0 && <span className={`tag${score.met ? '' : ' tag--quiet'}`}>{score.met ? 'Met' : 'Not met'}</span>}
             />
           ))}
         </div>
+        {hidden > 0 && (
+          <p className="caption">
+            {count(hidden, 'night')} still {hidden === 1 ? 'waits' : 'wait'} for {hidden === 1 ? 'its' : 'their'} word to be revealed in
+            Morning.
+          </p>
+        )}
         <p className="caption">
           A night meets the bar with two or more half-asleep reports, its theme in at least half of them, and the other themes named once at
           most. {spelled(nightsNeeded(planned))} nights of {spelled(planned).toLowerCase()} make the case.
         </p>
       </section>
 
-      <section className="section">
-        <h2 className="heading">What came up, night by night</h2>
-        <div className="grid-scroll">
-          <table className="grid">
-            <thead>
-              <tr>
-                <th scope="col">Night</th>
-                {columns.map((number) => (
-                  <th key={number} scope="col">
-                    {number}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {plan.themes.map((theme, column) => (
-                <tr key={theme.id}>
-                  <th scope="row">{themeName(theme)}</th>
-                  {columns.map((number, row) => {
-                    const night = nights.at(row);
-                    // A night still to come has no numbers yet.
-                    if (!night) return <td key={number} />;
-                    const cued = night.themeId === theme.id;
-                    const hits = results.matrix[row][column];
-                    const kind = cued ? (hits ? 'hit' : 'miss') : hits ? 'stray' : 'none';
-                    return (
-                      <td key={number}>
-                        <span className={`grid__cell grid__cell--${kind}`}>{hits}</span>
-                      </td>
-                    );
-                  })}
+      {!blind && (
+        <section className="section">
+          <h2 className="heading">What came up, night by night</h2>
+          <div className="grid-scroll">
+            <table className="grid">
+              <thead>
+                <tr>
+                  <th scope="col">Night</th>
+                  {columns.map((number) => (
+                    <th key={number} scope="col">
+                      {number}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="caption">How many of each night’s reports named each theme. The circle marks the theme that night was cued with.</p>
-      </section>
+              </thead>
+              <tbody>
+                {plan.themes.map((theme, column) => (
+                  <tr key={theme.id}>
+                    <th scope="row">{themeName(theme)}</th>
+                    {columns.map((number, row) => {
+                      const night = nights.at(row);
+                      // A night still to come has no numbers yet.
+                      if (!night) return <td key={number} />;
+                      const cued = night.themeId === theme.id;
+                      const hits = results.matrix[row][column];
+                      const kind = cued ? (hits ? 'hit' : 'miss') : hits ? 'stray' : 'none';
+                      return (
+                        <td key={number}>
+                          <span className={`grid__cell grid__cell--${kind}`}>{hits}</span>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="caption">How many of each night’s reports named each theme. The circle marks the theme that night was cued with.</p>
+        </section>
+      )}
 
       <div className="actions">
         <Button wide icon={Download} busy={packing} onClick={() => void download()}>
@@ -134,6 +160,14 @@ export function ResultsScreen() {
       </div>
     </main>
   );
+}
+
+/** A night in a line: how often its theme was named, and on a blind night whether its word was caught. */
+function nightLine(score: NightScore): string {
+  if (!score.drowsy) return 'Not typed up yet';
+  const named = `Named in ${score.cuedDrowsy} of ${count(score.drowsy, 'half-asleep report')}`;
+  if (!score.caught) return named;
+  return `${named}; ${score.caught === 'it' ? 'you caught it in the night' : 'not caught in the night'}`;
 }
 
 /** One side of the comparison: a count, and a bar as long as its share. */

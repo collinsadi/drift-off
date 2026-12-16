@@ -67,8 +67,8 @@ export function Onboarding() {
         <>
           <h1 className="title">Rehearse it once</h1>
           <p className="lead onboarding__lead">
-            Two minutes, start to finish: the cue, two wake-ups, and what you said played back. Set the volume so the voice is clear but
-            soft.
+            Two minutes, start to finish: the cue, two wake-ups, and what you said played back. First turn this device’s volume all the way
+            up: Drift-off keeps every sound soft from there.
           </p>
           <p className="small muted">Your browser will ask to use the microphone. Recordings stay on this device.</p>
           <footer className="screen__foot">

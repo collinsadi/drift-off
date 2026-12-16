@@ -1,3 +1,4 @@
+import { WAKE_RAISES, type Level } from '../domain/levels';
 import type { LineId } from '../domain/lines';
 import type { SessionPlan } from '../domain/schedule';
 import type { OnsetBy, Round } from '../domain/types';
@@ -15,9 +16,15 @@ export interface Stage {
   wait(ms: number): Promise<void>;
   /** A number in [0, 1). */
   random(): number;
-  /** Speaks a line at `gain` (1 is full level) and resolves when it ends. */
-  say(line: LineId, gain: number): Promise<void>;
+  /**
+   * Speaks a line at a level (see `src/domain/levels.ts`) and resolves when it ends. `raises` lifts a
+   * wake-up line that went unanswered, 6 dB a time.
+   */
+  say(line: LineId, level: Level, raises?: number): Promise<void>;
+  /** The wake-up notes, rising from near silence. Resolves when the voice should come in. */
   chime(): Promise<void>;
+  /** Waits up to `ms` for the sleeper's voice. True as soon as it is heard; true at once with no microphone. */
+  listen(ms: number): Promise<boolean>;
   startRecording(): boolean;
   stopRecording(): Promise<Recording | null>;
   /** Stores a report and returns where it was put. */
@@ -36,8 +43,6 @@ export class Stopped extends Error {
   }
 }
 
-/** The cue is said again at half level as sleep starts: loud enough to hear, quiet enough to sleep through. */
-const SOFT_GAIN = 0.5;
 const POLL_MS = 200;
 
 async function waitForSleep(stage: Stage, plan: SessionPlan, round: number): Promise<{ by: OnsetBy; ms: number }> {
@@ -64,7 +69,11 @@ async function waitForSleep(stage: Stage, plan: SessionPlan, round: number): Pro
   }
 }
 
-/** Runs the session: the cue, the wait for sleep, a few minutes of sleep, the wake-up and report, and again. */
+/**
+ * Runs the session: the cue, the wait for sleep, a few minutes of sleep, the wake-up and report, and again.
+ * A blind night never says its word to someone awake: not as they lie down and not after a report, only
+ * once sleep should have begun.
+ */
 export async function runNight(plan: SessionPlan, cue: LineId, stage: Stage): Promise<void> {
   stage.show('settle', 1);
   await stage.wait(plan.leadMs);
@@ -72,9 +81,9 @@ export async function runNight(plan: SessionPlan, cue: LineId, stage: Stage): Pr
   for (let index = 1; index <= plan.wakeUps; index++) {
     const round: Round = { index };
 
-    if (index === 1) {
+    if (index === 1 && !plan.blind) {
       stage.show('cue', index);
-      await stage.say(cue, 1);
+      await stage.say(cue, 'cue');
     }
 
     stage.show('drift', index);
@@ -82,9 +91,14 @@ export async function runNight(plan: SessionPlan, cue: LineId, stage: Stage): Pr
     round.onsetBy = onset.by;
     round.driftMs = onset.ms;
 
-    if (plan.softCue) {
+    if (plan.blind) {
+      // The only time a blind night says its word: at the whisper's level, as sleep begins.
       stage.show('soft-cue', index);
-      await stage.say(cue, SOFT_GAIN);
+      await stage.say(cue, 'cue');
+    } else if (plan.softCue) {
+      // The cue again as sleep starts, half as loud: there to be heard, quiet enough to sleep through.
+      stage.show('soft-cue', index);
+      await stage.say(cue, 'soft');
     }
 
     stage.show('sleep', index);
@@ -95,11 +109,18 @@ export async function runNight(plan: SessionPlan, cue: LineId, stage: Stage): Pr
     await stage.chime();
     const recording = stage.startRecording();
     try {
-      await stage.say('wake', 1);
+      // The wake-up starts soft. Unanswered, it is said again, louder each time, at most twice.
+      let raises = 0;
+      await stage.say('wake', 'wake', raises);
+      while (raises < WAKE_RAISES && !(await stage.listen(plan.answerWaitMs))) {
+        raises++;
+        await stage.say('wake', 'wake', raises);
+      }
+      round.wakeTries = raises + 1;
       stage.show('report', index);
       await stage.wait(plan.reportMs);
       stage.show('check', index);
-      await stage.say('check', 1);
+      await stage.say('check', 'wake', raises);
       await stage.wait(plan.answerMs);
       round.finished = true;
     } finally {
@@ -116,11 +137,11 @@ export async function runNight(plan: SessionPlan, cue: LineId, stage: Stage): Pr
 
     if (index < plan.wakeUps) {
       stage.show('back', index);
-      await stage.say(cue, 1);
-      await stage.say('back', 1);
+      if (!plan.blind) await stage.say(cue, 'cue');
+      await stage.say('back', 'cue');
     } else {
       stage.show('end', index);
-      await stage.say('end', 1);
+      await stage.say('end', 'last');
     }
   }
 }

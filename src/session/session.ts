@@ -1,23 +1,28 @@
+import { levelGain } from '../domain/levels';
 import { cueLine, type LineId } from '../domain/lines';
-import { countedNights, reshuffleRemaining, shuffled, themeForNight } from '../domain/plan';
+import { countedNights, reshuffleRemaining, shuffled, themeForNight, voicedThemes } from '../domain/plan';
+import { drawBlind } from '../domain/pool';
 import { sessionPlan, type SessionPlan } from '../domain/schedule';
-import type { Night } from '../domain/types';
-import { sound } from '../lib/audio';
+import { parseWords } from '../domain/scoring';
+import type { Night, Theme } from '../domain/types';
+import { apiKey } from '../lib/api-key';
+import { sound, type Meter } from '../lib/audio';
 import { microphone } from '../lib/recorder';
 import { reportKey, saveReport } from '../lib/reports';
 import { deviceVoice } from '../lib/speech';
 import { store } from '../lib/store';
-import { sleep } from '../lib/ticker';
+import { onTick, sleep } from '../lib/ticker';
 import { wakeLock } from '../lib/wake-lock';
 import type { Recording } from '../lib/wav';
+import { ANSWER_MS, RoomListener } from './answer';
 import { runNight, Stopped, type Phase, type Stage } from './engine';
 import { HoldSensor } from './hold';
-import { prepareVoice, type PreparedVoice } from './voice';
+import { hiddenClip, prepareVoice, type PreparedVoice } from './voice';
 
 // The running session, as the screen sees it. This is where the engine meets the browser: it opens the
 // microphone, keeps the screen on, loads the voice, and writes each wake-up into the saved state.
 
-export type StartProblem = 'microphone-refused' | 'microphone-unavailable' | 'no-voice' | 'unexpected';
+export type StartProblem = 'microphone-refused' | 'microphone-unavailable' | 'no-voice' | 'key-locked' | 'unexpected';
 
 export interface SessionView {
   /** True from the tap that starts a session until the first cue is ready, or the start fails. */
@@ -72,13 +77,15 @@ const listeners = new Set<() => void>();
 const hold = new HoldSensor();
 let view: SessionView = idle;
 let ending: AbortController | null = null;
+/** The microphone's level, read all night, so a wake-up can tell an answer from the room. */
+let ear: { meter: Meter; room: RoomListener; stop: () => void } | null = null;
 
 function set(patch: Partial<SessionView>) {
   view = { ...view, ...patch };
   listeners.forEach((listener) => listener());
 }
 
-hold.onArmed = () => sound.tick();
+hold.onArmed = () => sound.tick(levelGain('tick', store.get().sound.level));
 hold.onChange = () => set({ hand: !hold.listening ? 'off' : hold.down ? 'held' : 'waiting' });
 
 /** `?speed=60` runs a night sixty times faster. For testing only; the screen says so. */
@@ -90,7 +97,45 @@ async function leaveFullScreen() {
   if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
 }
 
+/** Starts reading the room through the open microphone. Without one, every wake-up counts as answered. */
+function listenToRoom() {
+  const meter = microphone.stream ? sound.meter(microphone.stream) : null;
+  if (!meter) return;
+  const room = new RoomListener();
+  const stopReading = onTick(() => room.hear(meter.level()));
+  ear = {
+    meter,
+    room,
+    stop() {
+      stopReading();
+      meter.close();
+    }
+  };
+}
+
+/** Waits up to `ms` for a voice that stands out of the room. True as soon as one is heard. */
+function heardAnswer(ms: number): Promise<boolean> {
+  const listening = ear;
+  if (!listening) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const start = Date.now();
+    let voiced = 0;
+    const poll = setInterval(() => {
+      const elapsed = Date.now() - start;
+      // The line's own echo dies away before the room is listened to.
+      if (elapsed < 250) return;
+      if (listening.room.isVoice(listening.meter.level())) voiced += 50;
+      if (voiced >= ANSWER_MS || elapsed >= ms || ear !== listening) {
+        clearInterval(poll);
+        resolve(voiced >= ANSWER_MS);
+      }
+    }, 50);
+  });
+}
+
 function release() {
+  ear?.stop();
+  ear = null;
   microphone.close();
   wakeLock.off();
   sound.keepAlive(false);
@@ -139,26 +184,52 @@ async function prepare(rehearsal: boolean, withoutMicrophone: boolean): Promise<
 
   const state = store.get();
   const index = countedNights(state.nights).length;
-  const theme = themeForNight(state.plan, index);
-  const cue: LineId = rehearsal ? 'rehearsal' : cueLine(theme.id);
-  const voice = await prepareVoice(state, [cue, 'wake', 'check', 'back', 'end']);
+  const blind = state.plan.mode === 'blind';
+  let cue: LineId = 'rehearsal';
+  let themeId = '';
+  let themes = voicedThemes(state.plan);
+  let draw: Theme[] | undefined;
+  if (!rehearsal && blind) {
+    // Drawn here, out of sight, from words no earlier night has used and none of the plan's own.
+    const used = new Set(state.nights.flatMap((night) => night.draw?.map((theme) => theme.id) ?? []));
+    const drawn = drawBlind(
+      used,
+      state.plan.themes.flatMap((theme) => parseWords(theme.words)),
+      cryptoRandom
+    );
+    draw = drawn.draw;
+    themes = drawn.draw;
+    themeId = drawn.target.id;
+  } else if (!rehearsal) {
+    themeId = themeForNight(state.plan, index).id;
+  }
+  if (themeId) cue = cueLine(themeId);
+  const voice = await prepareVoice(state, [cue, 'wake', 'check', 'back', 'end'], themes);
+  if (draw) {
+    // The word is made now, in the chosen voice, and heard by no one until it is said in the night.
+    const clip = await hiddenClip(state, cue, draw);
+    if (clip) voice.use(cue, clip);
+    else if (!deviceVoice.available && apiKey.status() === 'locked') return 'key-locked';
+  }
   // The rehearsal cue may go unsaid. Anything else unsaid would leave the sleeper waiting in silence.
   if (voice.silent.some((line) => line !== 'rehearsal')) return 'no-voice';
 
   const night: Night = {
     id: `night-${Date.now().toString(36)}`,
     number: index + 1,
-    themeId: rehearsal ? '' : theme.id,
+    themeId,
+    draw,
     startedAt: Date.now(),
     running: true,
     endedEarly: false,
     counted: false,
     recorded: !withoutMicrophone,
     timing: { ...state.timing },
+    sound: { ...state.sound },
     rounds: [],
     morning: {}
   };
-  return { night, cue, voice, plan: sessionPlan(state.timing, { rehearsal, speed }) };
+  return { night, cue, voice, plan: sessionPlan(state.timing, { rehearsal, speed, blind }) };
 }
 
 export const session = {
@@ -196,6 +267,7 @@ export const session = {
 
     ending = new AbortController();
     const signal = ending.signal;
+    listenToRoom();
     const takes: Recording[] = [];
     let reports = 0;
     set({ ...idle, active: true, rehearsal, night: night.number, wakeUps: plan.wakeUps, plan });
@@ -204,8 +276,9 @@ export const session = {
       now: Date.now,
       wait: (ms) => sleep(ms, signal),
       random: Math.random,
-      say: (line, gain) => untilEnded(voice.say(line, gain), signal),
-      chime: () => untilEnded(sound.chime(), signal),
+      say: (line, level, raises) => untilEnded(voice.say(line, level, raises), signal),
+      chime: () => untilEnded(sound.chime(levelGain('chime', night.sound?.level ?? 0)), signal),
+      listen: (ms) => untilEnded(heardAnswer(ms), signal),
       hold,
       show: (phase, round) => set({ phase, round }),
       startRecording() {

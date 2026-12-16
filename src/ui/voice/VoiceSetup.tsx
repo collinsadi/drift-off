@@ -25,7 +25,7 @@ export function VoiceSetup() {
         <Option
           icon={Mic}
           title="Your own voice"
-          note="Record nine short lines. Nothing leaves this device."
+          note="Record a few short lines. Nothing leaves this device."
           checked={voice.source === 'own'}
           onClick={() => choose('own')}
         />

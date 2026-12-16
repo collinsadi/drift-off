@@ -27,7 +27,8 @@ function restore(saved: AppState): AppState {
     ...saved,
     plan: { ...fresh.plan, ...saved.plan },
     timing: { ...fresh.timing, ...saved.timing },
-    voice: { ...fresh.voice, ...saved.voice }
+    voice: { ...fresh.voice, ...saved.voice },
+    sound: { ...fresh.sound, ...saved.sound }
   };
   for (const night of next.nights) {
     if (!night.running) continue;

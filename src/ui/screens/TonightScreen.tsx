@@ -1,9 +1,10 @@
-import { ChevronRight, Info, Lock, MicOff, Moon, Settings, Sunrise, TriangleAlert } from 'lucide-react';
+import { ChevronRight, EyeOff, Info, KeyRound, Lock, MicOff, Moon, Settings, Sunrise, TriangleAlert } from 'lucide-react';
 import { recordableLines } from '../../domain/lines';
-import { countedNights, plannedNights, themeById } from '../../domain/plan';
+import { countedNights, isRevealed, plannedNights, themeById, voicedThemes } from '../../domain/plan';
 import { estimate, sessionPlan } from '../../domain/schedule';
 import { isWrittenUp, timingAdvice } from '../../domain/scoring';
 import { db } from '../../lib/db';
+import { deviceVoice } from '../../lib/speech';
 import { store } from '../../lib/store';
 import { session, speed, type StartProblem } from '../../session/session';
 import { Button, IconButton, TextButton } from '../components/buttons';
@@ -12,7 +13,7 @@ import { Icon } from '../components/Icon';
 import { NightLine } from '../components/NightLine';
 import { Slide } from '../components/Slide';
 import { count, minutes, spelled } from '../format';
-import { useAppState, useClipStates, useSession, type Route } from '../hooks';
+import { useAppState, useClipStates, useKeyStatus, useSession, type Route } from '../hooks';
 import type { SheetName } from '../sheets/Sheets';
 
 interface TonightProps {
@@ -26,8 +27,7 @@ export function TonightScreen({ onGo, onOpen }: TonightProps) {
   const view = useSession();
   const done = countedNights(state.nights).length;
   const planned = plannedNights(state.plan);
-  const plan = sessionPlan(state.timing);
-  const sealed = state.plan.mode === 'sealed';
+  const plan = sessionPlan(state.timing, { blind: state.plan.mode === 'blind' });
 
   return (
     <main className="screen">
@@ -62,8 +62,12 @@ export function TonightScreen({ onGo, onOpen }: TonightProps) {
             </p>
             <NightLine plan={plan} />
             <button type="button" className="pill" onClick={() => onOpen('themes')}>
-              <Icon as={sealed ? Lock : Moon} size={16} />
-              {sealed ? 'Tonight’s theme is sealed' : `Tonight’s theme: ${themeById(state.plan, state.plan.singleThemeId).cue}`}
+              <Icon as={PILL_ICON[state.plan.mode]} size={16} />
+              {state.plan.mode === 'blind'
+                ? 'Tonight’s word is hidden until morning'
+                : state.plan.mode === 'sealed'
+                  ? 'Tonight’s theme is sealed'
+                  : `Tonight’s theme: ${themeById(state.plan, state.plan.singleThemeId).cue}`}
               <Icon as={ChevronRight} size={16} />
             </button>
           </section>
@@ -73,7 +77,7 @@ export function TonightScreen({ onGo, onOpen }: TonightProps) {
             <TextButton disabled={view.starting} onClick={() => void session.begin({ rehearsal: true })}>
               Rehearse for two minutes
             </TextButton>
-            <p className="caption">Sound on, this screen left open, charger in.</p>
+            <p className="caption">Volume all the way up, this screen left open, charger in.</p>
           </footer>
         </>
       )}
@@ -81,11 +85,14 @@ export function TonightScreen({ onGo, onOpen }: TonightProps) {
   );
 }
 
+const PILL_ICON = { blind: EyeOff, sealed: Lock, single: Moon };
+
 const START_PROBLEM: Record<StartProblem, string> = {
   'microphone-refused':
     'The microphone is blocked, so your reports cannot be recorded. Allow it in the browser’s site settings, then start again.',
   'microphone-unavailable': 'This browser cannot record. Use a current Chrome or Safari, on an https address.',
   'no-voice': 'This browser has no voice of its own, and the voice you chose is not ready.',
+  'key-locked': 'Tonight’s word is made with ElevenLabs as the night starts, and your key is locked. Unlock it, then start again.',
   unexpected: 'The night could not start. Reload the page and try again.'
 };
 
@@ -93,8 +100,9 @@ const START_PROBLEM: Record<StartProblem, string> = {
 function Attention({ onGo, onOpen }: TonightProps) {
   const state = useAppState();
   const view = useSession();
-  const lines = recordableLines(state.plan.themes);
-  const clips = useClipStates(state.voice.source, lines, state.plan.themes);
+  const keyStatus = useKeyStatus();
+  const lines = recordableLines(voicedThemes(state.plan));
+  const clips = useClipStates(state.voice.source, lines, voicedThemes(state.plan));
   const unready = lines.filter((line) => clips[line] && clips[line] !== 'ready').length;
   const last = countedNights(state.nights).at(-1);
   const advice = last && !last.adviceAnswered ? timingAdvice(last) : null;
@@ -125,6 +133,13 @@ function Attention({ onGo, onOpen }: TonightProps) {
             </Button>
           </div>
         )}
+        {view.problem === 'key-locked' && (
+          <div className="actions">
+            <Button small onClick={() => onOpen('unlock')}>
+              Unlock
+            </Button>
+          </div>
+        )}
       </Notice>
     );
   }
@@ -137,10 +152,16 @@ function Attention({ onGo, onOpen }: TonightProps) {
     );
   }
 
-  if (last && !isWrittenUp(last)) {
+  if (last && (!isWrittenUp(last) || !isRevealed(last))) {
     return (
       <Notice icon={Sunrise}>
-        <p>Last night’s reports are waiting to be typed up.</p>
+        <p>
+          {isWrittenUp(last)
+            ? 'Last night’s word is waiting to be revealed.'
+            : last.draw
+              ? 'Last night’s reports are waiting to be typed up. Then its word is revealed.'
+              : 'Last night’s reports are waiting to be typed up.'}
+        </p>
         <div className="actions">
           <Button small onClick={() => onGo('morning')}>
             Open Morning
@@ -162,6 +183,23 @@ function Attention({ onGo, onOpen }: TonightProps) {
           </Button>
           <Button small onClick={() => answerAdvice(0)}>
             Keep the timing
+          </Button>
+        </div>
+      </Notice>
+    );
+  }
+
+  // A blind night's word is made with ElevenLabs as the night starts, which needs the key open.
+  if (state.plan.mode === 'blind' && state.voice.source !== 'device' && state.voice.elevenlabs && keyStatus === 'locked') {
+    return (
+      <Notice icon={KeyRound}>
+        <p>
+          Unlock your ElevenLabs key before you start, so it can say tonight’s hidden word.
+          {deviceVoice.available ? ' If you don’t, this device’s voice will.' : ''}
+        </p>
+        <div className="actions">
+          <Button small onClick={() => onOpen('unlock')}>
+            Unlock
           </Button>
         </div>
       </Notice>

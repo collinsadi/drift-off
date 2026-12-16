@@ -101,6 +101,6 @@ describe('the schedule', () => {
   it('estimates a default night at about 52 minutes, with four wake-ups in order', () => {
     const { wakeUps, totalMs } = estimate(sessionPlan(timing));
     expect(Math.round(totalMs / 60_000)).toBe(52);
-    expect(wakeUps.map((wake) => Math.round(wake.wakeMs / 60_000))).toEqual([16, 27, 39, 50]);
+    expect(wakeUps.map((wake) => Math.round(wake.wakeMs / 60_000))).toEqual([16, 28, 39, 51]);
   });
 });

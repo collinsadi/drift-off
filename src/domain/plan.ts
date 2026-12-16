@@ -9,6 +9,22 @@ export const countedNights = (nights: Night[]): Night[] => nights.filter((night)
 
 export const plannedNights = (plan: Plan): number => (plan.mode === 'sealed' ? plan.themes.length : plan.nights);
 
+/** The themes a night is scored against: a blind night's own draw, or the plan's themes. */
+export const nightThemes = (night: Pick<Night, 'draw'>, plan: Plan): Theme[] => night.draw ?? plan.themes;
+
+/** The theme a night was cued with. */
+export const nightTheme = (night: Pick<Night, 'draw' | 'themeId'>, plan: Plan): Theme =>
+  nightThemes(night, plan).find((theme) => theme.id === night.themeId) ?? themeById(plan, night.themeId);
+
+/** Whether a night's theme may be shown: always, except a blind night before its reveal. */
+export const isRevealed = (night: Pick<Night, 'draw' | 'revealedAt'>): boolean => !night.draw || Boolean(night.revealedAt);
+
+/** The nights that count and may be shown, which are the ones the results are made of. */
+export const scoredNights = (nights: Night[]): Night[] => countedNights(nights).filter(isRevealed);
+
+/** The themes whose lines the voice needs. A blind plan says only words drawn on the night, which no one records. */
+export const voicedThemes = (plan: Plan): Theme[] => (plan.mode === 'blind' ? [] : plan.themes);
+
 /** Once a night counts, the themes and the plan are fixed: changing them would change what the nights mean. */
 export const isLocked = (state: AppState): boolean => countedNights(state.nights).length > 0;
 

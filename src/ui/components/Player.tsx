@@ -1,7 +1,9 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { listeningLufs } from '../../domain/levels';
 import { loadReport } from '../../lib/reports';
 import { toWav, type Recording } from '../../lib/wav';
+import { useAppState } from '../hooks';
 import { IconButton } from './buttons';
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -9,9 +11,10 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.fl
 /**
  * Plays one recording, with a bar to move through it. `source` is a recording, or the key a report is
  * stored under. The audio is re-encoded as WAV first, because what Chrome records carries no length and
- * cannot be scrubbed.
+ * cannot be scrubbed, and levelled for listening, so a mumbled report is clear and none of them is loud.
  */
 export function Player({ source, label }: { source: string | Recording; label: string }) {
+  const listenAt = listeningLufs(useAppState().sound.level);
   const audio = useRef<HTMLAudioElement>(null);
   const [url, setUrl] = useState<string>();
   const [missing, setMissing] = useState(false);
@@ -26,7 +29,7 @@ export function Player({ source, label }: { source: string | Recording; label: s
       const original = typeof source === 'string' ? await loadReport(source) : source;
       if (!current) return;
       if (!original) return setMissing(true);
-      const playable = await toWav(original).catch(() => original);
+      const playable = await toWav(original, listenAt).catch(() => original);
       if (!current) return;
       made = URL.createObjectURL(new Blob([playable.buf], { type: playable.type }));
       setLength(playable.ms / 1000);
@@ -39,7 +42,7 @@ export function Player({ source, label }: { source: string | Recording; label: s
       setPosition(0);
       if (made) URL.revokeObjectURL(made);
     };
-  }, [source]);
+  }, [source, listenAt]);
 
   if (missing) return <p className="caption">This recording is not in this browser.</p>;
 
